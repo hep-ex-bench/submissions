@@ -50,7 +50,7 @@ batch) if they all point to the same repository and commit, each to its own fold
 ## result.json
 
 `status` (`scored`, `no result`, `rule violation`), `pct` (the aggregate score in % of the expert reference, after
-all scoring steps), `worlds`, your `reported` numbers, `provenance` (`organiser-run`), the date, and the hashes from the claim. Nothing
+all scoring steps), `worlds`, your `reported` numbers, `provenance` (`maintainer-run`), the date, and the hashes from the claim. Nothing
 about the evaluation worlds beyond these aggregates is published.
 
 ## Reported numbers and cost
