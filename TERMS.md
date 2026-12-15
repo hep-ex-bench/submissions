@@ -1,28 +1,11 @@
-# Submission terms (v0, draft)
+# HEP-Ex-Bench Submission Terms (v1)
 
-Short and in plain language. By opening a submission pull request you agree to these.
-
-1. **You may submit it.** The pipeline is yours to share with us, and the fields of the claim are true to the best
-   of your knowledge, including how much a human was involved and how many runs you started. Report every run you
-   started for a cell, not only the best one.
-2. **What we do with it.** We fetch the one commit you name, keep a private copy for as long as the benchmark runs,
-   run it on our evaluation worlds, and publish a leaderboard row with the aggregate score. We do not publish your
-   pipeline, pass it to others, or use it to train models.
-3. **What becomes public.** Your claim file (names, labels, commit and tree hashes, and the token counts and wall
-   time you report), the result row, and the pull request itself. These stay public; there is no planned release of
-   the pipeline later.
-4. **Reported numbers.** Token counts and development time are yours and are shown as "reported". Any cost on the
-   board is computed by us from the token counts at public list prices, the same for everyone; what you actually
-   paid is not asked and not shown.
-5. **Publishing it yourself.** You may publish your pipeline. We would rather you did not while the task is live,
-   because public solutions end up in training data. If you do: tell us, keep the `NOTICE` file with the no-training
-   notice and the canary string in it, and accept that your row is marked as public.
-6. **No-training notice.** The `NOTICE` file states that the content is benchmark material and must not be used to
-   train or tune machine-learning models, and carries the benchmark's canary string. It is a request with whatever
-   legal weight the licence of your code gives it, not a technical barrier.
-7. **When it is evaluated.** By hand, when the organisers' computing allows. There is no deadline and no promise
-   that every submitted run is evaluated; if we take only some of a batch we say which.
-8. **Scores can change.** When the tasks or the scoring rule change, stored runs are scored again under the new
-   rule and the published row is replaced; the history of the result file shows it. We may also decline or remove a
-   submission (a rule violation, a claim that turns out wrong). Ask and we remove your row; the pull request
-   history stays.
+1. **Definitions.** "Submitter": the person or group named in the claim. "Organisers": the maintainers of HEP-Ex-Bench. "Submission": the pipeline at the commit named in the claim.
+2. **Acceptance.** Opening a submission pull request, directly or through an agent, constitutes acceptance of these terms by the Submitter.
+3. **Submitter's statements.** A person has reviewed the claim and authorised the Submission. The Submitter has the right to grant the permission in clause 5. The claim is accurate, including the human involvement and every run started for the task, whether or not it succeeded. The Submission contains no access credentials.
+4. **Conduct.** The Submission shall not attempt to retain or disclose evaluation data, or to disrupt the Organisers' systems.
+5. **Permission.** The Submitter permits the Organisers to copy and execute the Submission and to use it in their research, including research on methods and models.
+6. **Public record.** The pull request, the claim and the leaderboard row are public. The row shows the score, the usage reported by the Submitter and a cost estimated on a common basis. The Organisers may publish aggregate findings.
+7. **Publication by the Submitter.** Permitted, and discouraged while the task accepts submissions. The Submitter shall inform the Organisers, and the row is marked accordingly. The NOTICE file, with its canary, shall remain with the Submission.
+8. **Commitments.** The Organisers will not give or sell the Submission to anyone outside the Organisers. On the Submitter's request, the Organisers will remove the row and delete the copies of the Submission under their control. The pull request history remains.
+9. **Discretion.** Except for clause 8, the Organisers' practices are policies, not guarantees, and may change. The Organisers decide what is evaluated, when, and how results are scored and displayed.

@@ -3,7 +3,7 @@
 
     submit.py <pipeline dir> --claims OWNER/REPO --task T --config C --model M --harness H --effort E
               [--principal P] [--human none|setup_only|iterative] [--run-index N] [--attempts N]
-              [--terms-version V] [--same-repo] [--wait S]
+              --accept-terms [--same-repo] [--wait S]
     submit.py --batch batch.toml --claims OWNER/REPO [--same-repo] [--wait S]
     submit.py <git checkout or a top-level folder of it> --existing --claims OWNER/REPO --task T ...
     submit.py --batch batch.toml --existing --claims OWNER/REPO               # entries: folders of one checkout
@@ -35,6 +35,7 @@ relative to the batch file) and may override any field:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import secrets
@@ -71,7 +72,7 @@ def comments(claims: str, pr: str):
 
 
 FIELDS = {"task": None, "config": None, "model": None, "harness": None, "effort": None, "principal": "",
-          "human": "none", "run_index": 1, "attempts": 1, "terms_version": "v0"}
+          "human": "none", "run_index": 1, "attempts": 1}
 # reported about the development session (optional, all or some): token counts, wall seconds, and the model's
 # name in the price list the organisers use (OpenRouter), from which THEY compute a cost
 REPORTED = ("tokens_input", "tokens_output", "tokens_cache_read", "tokens_cache_write", "dev_wall_s", "pricing_model")
@@ -106,17 +107,27 @@ def entries(a) -> list[dict]:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("pipeline", nargs="?"), ap.add_argument("--batch"), ap.add_argument("--claims", required=True)
-    for k in ("task", "config", "model", "harness", "effort", "principal", "human", "terms_version"):
+    for k in ("task", "config", "model", "harness", "effort", "principal", "human"):
         ap.add_argument(f"--{k.replace('_', '-')}")
     ap.add_argument("--run-index", type=int), ap.add_argument("--attempts", type=int)
     for k in REPORTED:
         ap.add_argument(f"--{k.replace('_', '-')}", type=str if k == "pricing_model" else int)
     ap.add_argument("--same-repo", action="store_true"), ap.add_argument("--wait", type=int, default=600)
     ap.add_argument("--existing", action="store_true"), ap.add_argument("--no-canary", action="store_true")
+    ap.add_argument("--accept-terms", action="store_true")
     a = ap.parse_args()
     if bool(a.batch) == bool(a.pipeline):
         raise SystemExit("give a pipeline folder or --batch, not both")
     subs = entries(a)
+    # the terms as they stand in the claims repository: shown, and accepted with a flag a person has to ask for
+    traw = subprocess.run(["gh", "api", f"repos/{a.claims}/contents/TERMS.md", "-H",
+                           "Accept: application/vnd.github.raw"], capture_output=True, check=True).stdout
+    m = re.search(rb"\(v([0-9]+)", traw.split(b"\n", 1)[0])
+    terms_version, terms_sha = f"v{m.group(1).decode()}" if m else "v0", hashlib.sha256(traw).hexdigest()
+    if not a.accept_terms:
+        print(traw.decode(errors="replace"))
+        raise SystemExit("These are the submission terms. If the person you submit for accepts them, run again with "
+                         "--accept-terms. An agent asks that person first.")
     login = sh("gh", "api", "user", "--jq", ".login")
     sid = secrets.token_hex(6)                                           # names the repository and the branch
     ident = ["-c", f"user.name={login}", "-c", f"user.email={login}@users.noreply.github.com"]
@@ -201,7 +212,7 @@ def main() -> int:
                  f'attempts_started = {int(e["attempts"])}\n\n'
                  f'[content]\nrepo = "{sub_repo}"\nref = "main"\ncommit = "{commit}"\n'
                  + (f'path = "{e["path"]}"\n' if e["path"] else "") +
-                 f'tree = "{e["tree"]}"\n\n[terms]\nversion = "{e["terms_version"]}"\n')
+                 f'tree = "{e["tree"]}"\n\n[terms]\nversion = "{terms_version}"\nsha256 = "{terms_sha}"\n')
         rp = [(k, e[k]) for k in REPORTED if e.get(k) is not None]
         if rp:
             claim += "\n[reported]\n" + "".join(f'{k} = "{v}"\n' if k == "pricing_model" else f"{k} = {int(v)}\n"
@@ -216,7 +227,8 @@ def main() -> int:
     sh("git", *ident, "commit", "-q", "-m", title, cwd=cl)
     sh("git", "push", "-q", "origin", f"sub-{sid}", cwd=cl)
     url = sh("gh", "pr", "create", "--repo", a.claims, "--head", head, "--title", title,
-             "--body", "Submitted with hench submit.")
+             "--body", f"Submitted with `hench submit`. The Submitter accepts the submission terms {terms_version} "
+                       f"(TERMS.md, sha256 `{terms_sha[:16]}`).")
     pr = url.rstrip("/").rsplit("/", 1)[1]
     print(f"pull request: {url}", flush=True)
 
