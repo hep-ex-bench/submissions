@@ -9,7 +9,7 @@ Written so that a person or a coding agent can follow it with `git`, `gh` (logge
   `.gitignore` and `.gitattributes`; at most 2000 files, 5 MiB each, 50 MiB together.
 - A `NOTICE` file with the no-training notice and the submissions canary in each pipeline folder (see TERMS.md).
   `hench submit` adds it for you; with `--existing` you commit it yourself (the command prints the text). A
-  pipeline without it can be sent with `--no-canary`; the organisers then decide whether to take it.
+  pipeline without it can be sent with `--no-canary`; the maintainers then decide whether to take it.
 
 ## One command
 

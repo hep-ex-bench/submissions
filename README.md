@@ -5,7 +5,7 @@ Each folder under `submissions/` is one evaluated run:
 - `claim.toml`, written by the submitter: who ran what, and the commit and tree hash of the pipeline. The pipeline
   itself stays in the submitter's private repository; the hashes are the public record that it existed in that form
   on that day.
-- `result.json`, written by the organisers after evaluation: the row the leaderboard shows.
+- `result.json`, written by the maintainers after evaluation: the row the leaderboard shows.
 
 The pull request that added the claim is the credit log. To submit, see [SUBMITTING.md](SUBMITTING.md); by
 submitting you accept [TERMS.md](TERMS.md).
