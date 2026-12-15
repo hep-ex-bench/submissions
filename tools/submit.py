@@ -226,9 +226,14 @@ def main() -> int:
              f"Batch {sid}: {len(subs)} submissions, {', '.join(models)[:60]}")
     sh("git", *ident, "commit", "-q", "-m", title, cwd=cl)
     sh("git", "push", "-q", "origin", f"sub-{sid}", cwd=cl)
+    # the body is the repository's own pull request template, filled in: --accept-terms is the person's word
+    tpl = subprocess.run(["gh", "api", f"repos/{a.claims}/contents/.github/PULL_REQUEST_TEMPLATE.md", "-H",
+                          "Accept: application/vnd.github.raw"], capture_output=True).stdout.decode(errors="replace")
+    body = (tpl.replace("- [ ]", "- [x]").rstrip("\n") + "\n\n" if tpl.strip() else "") + (
+        f"Submitted with `hench submit`: {len(subs)} claim(s), terms {terms_version} (TERMS.md sha256 "
+        f"`{terms_sha[:16]}`).")
     url = sh("gh", "pr", "create", "--repo", a.claims, "--head", head, "--title", title,
-             "--body", f"Submitted with `hench submit`. The Submitter accepts the submission terms {terms_version} "
-                       f"(TERMS.md, sha256 `{terms_sha[:16]}`).")
+             "--body", body)
     pr = url.rstrip("/").rsplit("/", 1)[1]
     print(f"pull request: {url}", flush=True)
 
