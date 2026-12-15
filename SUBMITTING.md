@@ -7,7 +7,9 @@ Written so that a person or a coding agent can follow it with `git`, `gh` (logge
 - A pipeline folder that follows the task's submission contract (`run.sh <dataset> <out>` and what the contract of
   your task lists). Regular files only: no symlinks, no submodules, no Git LFS, no hidden files other than
   `.gitignore` and `.gitattributes`; at most 2000 files, 5 MiB each, 50 MiB together.
-- Keep the `NOTICE` file with the no-training notice and canary in the folder (see TERMS.md).
+- A `NOTICE` file with the no-training notice and the submissions canary in each pipeline folder (see TERMS.md).
+  `hench submit` adds it for you; with `--existing` you commit it yourself (the command prints the text). A
+  pipeline without it can be sent with `--no-canary`; the organisers then decide whether to take it.
 
 ## One command
 
