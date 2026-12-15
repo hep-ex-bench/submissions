@@ -1,6 +1,6 @@
 # HEP-Ex-Bench Submission Terms (v1)
 
-1. **Definitions.** "Submitter": the person or group named in the claim. "Organisers": the maintainers of HEP-Ex-Bench listed in this repository. "Submission": the pipeline at the commit named in the claim.
+1. **Definitions.** "Submitter": the person or group named in the claim. "Organisers": the maintainers of HEP-Ex-Bench, being the members of the `hep-ex-bench` organisation on GitHub. "Submission": the pipeline at the commit named in the claim.
 2. **Acceptance.** Opening a submission pull request, directly or through an agent, constitutes acceptance of these terms by the Submitter.
 3. **Submitter's statements.** A person has reviewed the claim and authorised the Submission. The Submitter has the right to grant the permission in clause 5. The claim is accurate, including the human involvement and every run started for the task, whether or not it succeeded. The Submission contains no access credentials.
 4. **Conduct.** The Submission shall not attempt to exfiltrate evaluation data or to disrupt the Organisers' systems.
