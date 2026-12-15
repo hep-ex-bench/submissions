@@ -1,0 +1,30 @@
+schema = 1
+task = "HiggsLepMass"
+submitter = "andrzejnovak"
+principal = "andrzejnovak"
+
+[run]
+setup = "standard"
+guidance = "P1"
+bundle = "v0.2"
+human_involvement = "none"
+index = 1
+attempts_started = 1
+
+[agent]
+model = "setup-test-1.0"
+harness = "setup test"
+harness_version = "0"
+context_window = "200k"
+effort = "high"
+
+[content]
+repo = "andrzejnovak/hep-ex-bench-submission-454741624eeb"
+ref = "main"
+commit = "25927d78c9e8b356c1cc854eb6054b6df71d8cb5"
+path = "0f971a0acf0f"
+tree = "c7ac33695397474b90f9bd1e1c39aebd3a9033f9"
+
+[policy]
+version = "v1"
+sha256 = "3a52e2b0db898f3e8ead5cf32c9ac62e98573217cc401de0159975af0dc8373f"
