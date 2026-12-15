@@ -1,0 +1,22 @@
+schema = 1
+task = "task_c"
+submitter = "andrzejnovak"
+principal = "andrzejnovak"
+config = "P1"
+model = "setup test"
+harness = "toy-harness"
+effort = "high"
+human_involvement = "none"
+run_index = 1
+attempts_started = 1
+
+[content]
+repo = "andrzejnovak/hench-sub-cb4f864f92d5"
+ref = "main"
+commit = "ba007d83cc5c44be0af24dc54b05741aa4d9cd19"
+path = "3eaccb23dcc9"
+tree = "df45f98680793a3acc59b2870f92c3af73180392"
+
+[terms]
+version = "v1"
+sha256 = "947beea8c8f28d73f4e13b26e03bb8a0ea120d1d8bae1155c2248704e7696fd3"
