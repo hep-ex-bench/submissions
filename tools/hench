@@ -1,0 +1,23 @@
+#!/usr/bin/env python3
+"""hench: the HEP-Ex-Bench submission commands.
+
+    hench submit ...     submitter: private repository, claim, pull request, key        (submit.py)
+    hench intake ...     organisers, GitHub side: fetch and check a pull request         (intake.py)
+    hench import ...     organisers, evaluator side: import a drop, harness freeze       (import_drop.py)
+    hench result ...     organisers: result file from an evaluation's public summary     (result_from_summary.py)
+    hench respond ...    organisers: merge and publish results, or reject                (respond.py)
+    hench board ...      organisers: board rows from the merged claims                   (board_rows.py)
+"""
+import runpy
+import sys
+from pathlib import Path
+
+CMDS = {"submit": "submit.py", "intake": "intake.py", "import": "import_drop.py", "result": "result_from_summary.py",
+        "respond": "respond.py", "board": "board_rows.py"}
+if len(sys.argv) < 2 or sys.argv[1] not in CMDS:
+    sys.exit(__doc__)
+f = Path(__file__).resolve().parent / CMDS[sys.argv[1]]
+if not f.is_file():
+    sys.exit(f"hench {sys.argv[1]} is not installed here ({f.name} is missing)")
+sys.argv = [f"hench {sys.argv[1]}", *sys.argv[2:]]
+runpy.run_path(str(f), run_name="__main__")

@@ -1,0 +1,167 @@
+name: hench-issue-key
+# Issues a one-off read-only deploy key for a submission PR: the public half goes into a PR comment for the
+# submitter to attach to their private repository, the private half into the private keys repository for intake.
+# No third-party action, no checkout, nothing from the pull request is read but its number.
+on:
+  pull_request_target:
+    types: [opened, reopened, closed]
+  issue_comment:
+    types: [created]
+
+permissions:
+  pull-requests: write
+
+# one issuance at a time, for the whole repository: every run pushes to the same keys repository
+concurrency:
+  group: hench-issue-key
+  cancel-in-progress: false
+
+jobs:
+  issue:
+    if: >-
+      (github.event_name == 'pull_request_target' && github.event.action != 'closed') ||
+      (github.event.issue.pull_request && github.event.comment.body == '/rekey' &&
+       (github.event.comment.user.id == github.event.issue.user.id ||
+        github.event.comment.author_association == 'OWNER'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: ${{ github.event.pull_request.number || github.event.issue.number }}
+      REPO: ${{ github.repository }}
+      KEYS_REPO: ${{ vars.HENCH_KEYS_REPO }}
+      KEYS_DEPLOY_KEY: ${{ secrets.HENCH_KEYS_DEPLOY_KEY }}
+      MAX_KEYS: "5"
+      # tiers: how many OPEN pull requests an author may have before keys need a maintainer
+      LIMIT_FIRST: ${{ vars.HENCH_LIMIT_FIRST || '3' }}        # no merged submission yet
+      LIMIT_REPEAT: ${{ vars.HENCH_LIMIT_REPEAT || '15' }}     # at least one merged submission
+      LIMIT_TRUSTED: ${{ vars.HENCH_LIMIT_TRUSTED || '50' }}   # numeric user id listed in HENCH_TRUSTED_IDS
+      # ... and how many claims one pull request (a batch) may carry; intake itself never takes more than 24
+      BATCH_FIRST: ${{ vars.HENCH_BATCH_FIRST || '12' }}
+      BATCH_REPEAT: ${{ vars.HENCH_BATCH_REPEAT || '24' }}
+      BATCH_TRUSTED: ${{ vars.HENCH_BATCH_TRUSTED || '24' }}
+      TRUSTED_IDS: ${{ vars.HENCH_TRUSTED_IDS }}               # space-separated numeric GitHub user ids
+      MIN_ACCOUNT_DAYS: ${{ vars.HENCH_MIN_ACCOUNT_DAYS || '30' }}
+      MAX_PENDING: ${{ vars.HENCH_MAX_PENDING || '100' }}      # pull requests with keys in the keys repository
+      BY_MAINTAINER: ${{ github.event_name == 'issue_comment' && contains(fromJSON('["OWNER","MEMBER"]'), github.event.comment.author_association) }}
+    steps:
+      - name: Issue
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          [[ "$PR" =~ ^[0-9]+$ ]] || { echo "E_PR_NUMBER"; exit 1; }
+          [[ "$KEYS_REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || { echo "E_KEYS_REPO"; exit 1; }
+
+          # the PR must be open, against the default branch
+          state=$(gh api "repos/$REPO/pulls/$PR" --jq '.state + " " + .base.ref + " " + .base.repo.default_branch')
+          read -r st base def <<<"$state"
+          [[ "$st" == open && "$base" == "$def" ]] || { echo "E_PR_STATE"; exit 0; }
+
+          # the author's tier, from GitHub's own records (numeric id only; no text of the PR is used)
+          uid=$(gh api "repos/$REPO/pulls/$PR" --jq '.user.id')
+          [[ "$uid" =~ ^[0-9]+$ ]] || { echo "E_AUTHOR"; exit 1; }
+          hold() {
+            if ! gh api "repos/$REPO/issues/$PR/comments?per_page=100" --paginate --jq '.[].body' | grep -q '^<!-- hench-key-hold v1'; then
+              gh pr comment "$PR" --repo "$REPO" --body "<!-- hench-key-hold v1 $1 -->A maintainer will issue the key for this pull request."
+            fi
+            echo "hold $1"; exit 0
+          }
+          if [[ "$BY_MAINTAINER" != true ]]; then
+            open=$(gh api "repos/$REPO/pulls?state=open&per_page=100" --paginate --jq ".[] | select(.user.id == $uid) | .number" | wc -l)
+            merged=$(gh api "repos/$REPO/pulls?state=closed&per_page=100" --paginate --jq ".[] | select(.user.id == $uid and .merged_at != null) | .number" | wc -l)
+            tier=first; limit=$LIMIT_FIRST; batch=$BATCH_FIRST
+            if (( merged > 0 )); then tier=repeat; limit=$LIMIT_REPEAT; batch=$BATCH_REPEAT; fi
+            for t in $TRUSTED_IDS; do if [[ "$t" == "$uid" ]]; then tier=trusted; limit=$LIMIT_TRUSTED; batch=$BATCH_TRUSTED; fi; done
+            nfiles=$(gh api "repos/$REPO/pulls/$PR" --jq .changed_files)
+            [[ "$nfiles" =~ ^[0-9]+$ ]] || { echo "bad file count"; exit 1; }
+            echo "tier=$tier open=$open limit=$limit files=$nfiles batch=$batch"
+            (( nfiles <= batch )) || hold "batch-$tier"
+            (( open <= limit )) || hold "limit-$tier"
+            if [[ "$tier" == first ]]; then
+              created=$(gh api "user/$uid" --jq '.created_at')
+              age=$(( ( $(date -u +%s) - $(date -u -d "$created" +%s) ) / 86400 ))
+              (( age >= MIN_ACCOUNT_DAYS )) || hold "new-account"
+            fi
+          fi
+
+          d=$(mktemp -d)
+          trap 'rm -rf "$d"' EXIT
+          printf '%s\n' "$KEYS_DEPLOY_KEY" > "$d/keys_repo_key"
+          printf '%s\n' "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "$d/known_hosts"
+          export GIT_SSH_COMMAND="ssh -i '$d/keys_repo_key' -F /dev/null -o IdentitiesOnly=yes -o IdentityAgent=none -o UserKnownHostsFile='$d/known_hosts' -o StrictHostKeyChecking=yes -o BatchMode=yes"
+          export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_TERMINAL_PROMPT=0
+
+          git clone -q --depth=1 "git@github.com:$KEYS_REPO.git" "$d/keys" 2>/dev/null || { echo "E_KEYS_CLONE"; exit 1; }
+          pending=$(find "$d/keys" -mindepth 1 -maxdepth 1 -type d -name 'pr-*' | wc -l)
+          if [[ "$BY_MAINTAINER" != true && ! -d "$d/keys/pr-$PR" ]] && (( pending >= MAX_PENDING )); then hold "pending"; fi
+          n=0
+          if [[ -d "$d/keys/pr-$PR" ]]; then
+            n=$(find "$d/keys/pr-$PR" -mindepth 1 -maxdepth 1 -type d | wc -l)
+          fi
+          if (( n >= MAX_KEYS )); then
+            gh pr comment "$PR" --repo "$REPO" --body "<!-- hench-key-limit v1 -->No further keys are issued for this pull request."
+            exit 0
+          fi
+
+          id=$(date -u +%Y%m%dT%H%M%SZ)-$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')
+          k="$d/keys/pr-$PR/$id"
+          mkdir -p "$k"
+          ssh-keygen -q -t ed25519 -N "" -C "hench-pr-$PR-$id" -f "$k/key"
+          fp=$(ssh-keygen -lf "$k/key.pub" | awk '{print $2}')
+          pub=$(cat "$k/key.pub")
+
+          git -C "$d/keys" add -- "pr-$PR/$id/key" "pr-$PR/$id/key.pub"
+          git -C "$d/keys" -c user.name="hench-issuer" -c user.email="hench-issuer@users.noreply.github.com" \
+              commit -q -m "issue pr-$PR $id"
+          git -C "$d/keys" push -q origin HEAD 2>/dev/null || { echo "E_KEYS_PUSH"; exit 1; }
+
+          {
+            echo "<!-- hench-key v2 id=$id fp=$fp -->"
+            echo "**Read access for this submission.** \`hench submit\` attaches this public key to your private repository as a read-only deploy key and removes it after intake. By hand:"
+            echo
+            echo '```'
+            echo "gh repo deploy-key add key.pub --repo OWNER/REPO --title hench-pr-$PR"
+            echo '```'
+            echo
+            echo '```'
+            echo "$pub"
+            echo '```'
+            echo
+            echo "Fingerprint \`$fp\`. Comment \`/rekey\` for a new key."
+          } > "$d/body.md"
+          gh pr comment "$PR" --repo "$REPO" --body-file "$d/body.md" >/dev/null
+          echo "issued"
+
+  # a closed or merged pull request needs no key any more: its private halves leave the keys repository
+  # (hygiene only; what ends the access is the submitter removing the deploy key)
+  cleanup:
+    if: github.event_name == 'pull_request_target' && github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    env:
+      PR: ${{ github.event.pull_request.number }}
+      KEYS_REPO: ${{ vars.HENCH_KEYS_REPO }}
+      KEYS_DEPLOY_KEY: ${{ secrets.HENCH_KEYS_DEPLOY_KEY }}
+    steps:
+      - name: Remove issued keys
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          [[ "$PR" =~ ^[0-9]+$ ]] || { echo "E_PR_NUMBER"; exit 1; }
+          [[ "$KEYS_REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || { echo "E_KEYS_REPO"; exit 1; }
+          d=$(mktemp -d)
+          trap 'rm -rf "$d"' EXIT
+          printf '%s\n' "$KEYS_DEPLOY_KEY" > "$d/keys_repo_key"
+          printf '%s\n' "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "$d/known_hosts"
+          export GIT_SSH_COMMAND="ssh -i '$d/keys_repo_key' -F /dev/null -o IdentitiesOnly=yes -o IdentityAgent=none -o UserKnownHostsFile='$d/known_hosts' -o StrictHostKeyChecking=yes -o BatchMode=yes"
+          export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_TERMINAL_PROMPT=0
+          git clone -q --depth=1 "git@github.com:$KEYS_REPO.git" "$d/keys" 2>/dev/null || { echo "E_KEYS_CLONE"; exit 1; }
+          if [[ ! -d "$d/keys/pr-$PR" ]]; then echo "none"; exit 0; fi
+          git -C "$d/keys" rm -rq -- "pr-$PR"
+          git -C "$d/keys" -c user.name="hench-issuer" -c user.email="hench-issuer@users.noreply.github.com" \
+              commit -q -m "remove pr-$PR"
+          git -C "$d/keys" push -q origin HEAD 2>/dev/null || { echo "E_KEYS_PUSH"; exit 1; }
+          echo "removed"
