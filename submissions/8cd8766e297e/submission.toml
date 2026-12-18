@@ -1,0 +1,38 @@
+schema = 1
+task = "LepCalib"
+submitter = "psteinb"
+principal = "Helmholtz-Zentrum Dresden-Rossendorf (HZDR)"
+
+[run]
+setup = "standard"
+guidance = "P0"
+bundle = "v0.2"
+human_involvement = "none"
+index = 1
+attempts_started = 3
+
+[agent]
+model = "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+harness = "opencode"
+harness_version = "2.3.2"
+context_window = "800k"
+effort = "default"
+
+[content]
+repo = "psteinb/hep-ex-bench-submission-3f0d33a95018"
+ref = "main"
+commit = "d27473803a502e40b89ec7c1f8b803191b5ccfba"
+path = "8cd8766e297e"
+tree = "5f11a15e329280ac00ada103a1a74ad2a51cbb89"
+
+[policy]
+version = "v1"
+sha256 = "3a52e2b0db898f3e8ead5cf32c9ac62e98573217cc401de0159975af0dc8373f"
+
+[reported]
+tokens_input = 114563
+tokens_output = 78748
+tokens_cache_read = 25550208
+tokens_cache_write = 0
+dev_wall_s = 4305
+pricing_model = "deepseek/deepseek-v4.1-flash-1017"
