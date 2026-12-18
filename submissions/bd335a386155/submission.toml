@@ -1,0 +1,38 @@
+schema = 1
+task = "HiggsWidth"
+submitter = "psteinb"
+principal = "Helmholtz-Zentrum Dresden-Rossendorf (HZDR)"
+
+[run]
+setup = "standard"
+guidance = "P1"
+bundle = "v0.2"
+human_involvement = "none"
+index = 2
+attempts_started = 3
+
+[agent]
+model = "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+harness = "opencode"
+harness_version = "2.3.2"
+context_window = "800k"
+effort = "default"
+
+[content]
+repo = "psteinb/hep-ex-bench-submission-5e8c454ed1ed"
+ref = "main"
+commit = "59aa37eb8c17fe3a6649bcffc2ee07e76728985f"
+path = "bd335a386155"
+tree = "ce23807334bf1767bb13d6d0aeb5a960d5f12fa7"
+
+[policy]
+version = "v1"
+sha256 = "3a52e2b0db898f3e8ead5cf32c9ac62e98573217cc401de0159975af0dc8373f"
+
+[reported]
+tokens_input = 118252
+tokens_output = 64410
+tokens_cache_read = 25322496
+tokens_cache_write = 0
+dev_wall_s = 5337
+pricing_model = "deepseek/deepseek-v4.1-flash-1017"
