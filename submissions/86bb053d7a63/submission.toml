@@ -1,0 +1,36 @@
+schema = 1
+task = "HiggsLepMass"
+submitter = "lucalavezzo"
+principal = "lucalavezzo"
+
+[run]
+setup = "custom"
+guidance = "P0"
+bundle = "v0.2"
+human_involvement = "iterative"
+index = 1
+attempts_started = 1
+
+[agent]
+model = "gpt-6.2-astra"
+harness = "Codex"
+harness_version = "0.178.0"
+context_window = "258400"
+effort = "high"
+
+[custom]
+name = "Custom Meta Harness"
+version = "0592830e43a26fbfe0919fbe00f94929605c4746"
+changes = ["prompt", "knowledge", "multi_agent", "human"]
+description = "Checkpoint C of one shared run. Final response after second review. P0 plus science guidance and literature lookup. Parallel reviewers, lead synthesis and automated nudge. Human steering of run budget only. Human capped review at two rounds."
+
+[content]
+repo = "lucalavezzo/hep-ex-bench-submission-e71e123b5fde"
+ref = "main"
+commit = "b88cdbcc4eab0d360358ab5739f30d957eaa9450"
+path = "86bb053d7a63"
+tree = "201414f7b25d223b8779aa839f9be7261394ee87"
+
+[policy]
+version = "v1"
+sha256 = "3a52e2b0db898f3e8ead5cf32c9ac62e98573217cc401de0159975af0dc8373f"

@@ -1,0 +1,36 @@
+schema = 1
+task = "HiggsLepMass"
+submitter = "lucalavezzo"
+principal = "lucalavezzo"
+
+[run]
+setup = "custom"
+guidance = "P0"
+bundle = "v0.2"
+human_involvement = "setup_only"
+index = 1
+attempts_started = 1
+
+[agent]
+model = "gpt-6.2-astra"
+harness = "Codex"
+harness_version = "0.178.0"
+context_window = "258400"
+effort = "high"
+
+[custom]
+name = "Custom Meta Harness"
+version = "0592830e43a26fbfe0919fbe00f94929605c4746"
+changes = ["prompt", "knowledge"]
+description = "Checkpoint A of one shared run. Initial handoff before review. P0 plus science guidance and literature lookup. No review or nudge yet."
+
+[content]
+repo = "lucalavezzo/hep-ex-bench-submission-e71e123b5fde"
+ref = "main"
+commit = "b88cdbcc4eab0d360358ab5739f30d957eaa9450"
+path = "5109d6e24947"
+tree = "deeda71b2aae65eac134570b789171f653ff0337"
+
+[policy]
+version = "v1"
+sha256 = "3a52e2b0db898f3e8ead5cf32c9ac62e98573217cc401de0159975af0dc8373f"
